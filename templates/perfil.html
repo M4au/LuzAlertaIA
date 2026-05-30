@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="form-card">
+    <h1>Perfil y sector electrico</h1>
+    <p>Selecciona tu sector para recibir predicciones y reportes relevantes.</p>
+    <form method="post">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button class="primary-action" type="submit">Guardar perfil</button>
+    </form>
+</section>
+{% endblock %}

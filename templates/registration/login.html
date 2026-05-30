@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="login-layout">
+    <div>
+        <p class="eyebrow">LuzAlertaIA</p>
+        <h1>Acceso al sistema</h1>
+        <p>Ingresa para revisar predicciones, registrar reportes o administrar cronogramas oficiales.</p>
+    </div>
+    <form class="login-card" method="post">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button class="primary-action" type="submit">Entrar</button>
+        <a href="{% url 'registro' %}">Crear cuenta ciudadana</a>
+        <small>Demo: admin/admin12345 o ciudadano/ciudadano123</small>
+    </form>
+</section>
+{% endblock %}

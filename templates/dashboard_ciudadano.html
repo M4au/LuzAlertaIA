@@ -1,0 +1,153 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="role-banner citizen">
+    <div>
+        <p class="eyebrow">Vista ciudadano - telemetria y alertas</p>
+        <h1>{% if perfil.sector %}{{ perfil.sector.nombre }}{% else %}Configura tu sector{% endif %}</h1>
+        <p>Reporta cortes reales, revisa alertas predictivas y planifica tus actividades con tu cronograma local.</p>
+    </div>
+    <a class="primary-action" href="{% url 'perfil' %}">Actualizar sector</a>
+</section>
+
+{% if proxima_prediccion %}
+    <section class="alert-card {{ proxima_prediccion.riesgo }}">
+        <div>
+            <span>Alerta actual</span>
+            <strong>{{ proxima_prediccion.get_riesgo_display }}</strong>
+            <p>{{ proxima_prediccion.recomendacion }}</p>
+            {% if proximo_cronograma %}
+                <p class="next-cut">Proximo corte oficial: {{ proximo_cronograma.inicio_programado|date:"d/m/Y H:i" }} - {{ proximo_cronograma.fin_programado|date:"H:i" }}</p>
+            {% endif %}
+        </div>
+        <div class="alert-number">
+            <b>{{ proxima_prediccion.probabilidad_desviacion }}%</b>
+            <small>{{ proxima_prediccion.desviacion_estimada_minutos }} min</small>
+        </div>
+    </section>
+{% elif proximo_cronograma %}
+    <section class="alert-card verde">
+        <div>
+            <span>Cronograma oficial</span>
+            <strong>Proximo corte programado</strong>
+            <p>{{ proximo_cronograma.inicio_programado|date:"d/m/Y H:i" }} - {{ proximo_cronograma.fin_programado|date:"H:i" }}</p>
+        </div>
+    </section>
+{% elif not perfil.sector %}
+    <section class="alert-card amarillo">
+        <div>
+            <span>Perfil incompleto</span>
+            <strong>Selecciona tu sector electrico</strong>
+            <p>El sistema necesita tu sector para mostrar predicciones y aceptar reportes ciudadanos.</p>
+        </div>
+    </section>
+{% endif %}
+
+<section class="quick-actions citizen-actions">
+    <form method="post" action="{% url 'reporte_rapido' 'corte' %}">
+        {% csrf_token %}
+        <button class="danger-action" type="submit">Reportar corte ahora</button>
+    </form>
+    <form method="post" action="{% url 'reporte_rapido' 'restablecimiento' %}">
+        {% csrf_token %}
+        <button class="safe-action" type="submit">Reportar restablecimiento</button>
+    </form>
+    <a class="secondary-action" href="{% url 'crear_reporte' %}">Reporte con detalle</a>
+</section>
+
+<section class="ai-note-panel">
+    <strong>IA predictiva activa</strong>
+    <span>El sistema aprende de reportes ciudadanos, compara contra el cronograma oficial y estima adelantos o retrasos por sector.</span>
+</section>
+
+<section class="hero compact-hero">
+    <div>
+        <h2>Consulta por fecha</h2>
+        <p>Filtra las predicciones y cronogramas oficiales de tu sector.</p>
+    </div>
+    <form method="get" class="date-filter">
+        <input type="date" name="fecha" value="{{ fecha }}">
+        <button type="submit">Filtrar</button>
+    </form>
+</section>
+
+<section class="metrics">
+    <article>
+        <span class="dot verde"></span>
+        <strong>{{ resumen.verde|default:0 }}</strong>
+        <small>Riesgo bajo</small>
+    </article>
+    <article>
+        <span class="dot amarillo"></span>
+        <strong>{{ resumen.amarillo|default:0 }}</strong>
+        <small>Desviacion posible</small>
+    </article>
+    <article>
+        <span class="dot rojo"></span>
+        <strong>{{ resumen.rojo|default:0 }}</strong>
+        <small>Alerta alta</small>
+    </article>
+</section>
+
+<section class="grid two">
+    <div class="panel">
+        <h2>Mis predicciones</h2>
+        {% for prediccion in predicciones %}
+            <article class="prediction {{ prediccion.riesgo }}">
+                <div>
+                    <strong>{{ prediccion.cronograma.inicio_programado|date:"d/m/Y H:i" }} - {{ prediccion.cronograma.fin_programado|date:"H:i" }}</strong>
+                    <span>{{ prediccion.sector.nombre }}</span>
+                </div>
+                <div class="risk">
+                    <b>{{ prediccion.probabilidad_desviacion }}%</b>
+                    <span>{{ prediccion.desviacion_estimada_minutos }} min</span>
+                </div>
+                <p>{{ prediccion.recomendacion }}</p>
+            </article>
+        {% empty %}
+            <p class="empty">No hay predicciones para tu sector o fecha seleccionada.</p>
+        {% endfor %}
+    </div>
+
+    <div class="panel">
+        <h2>Mis reportes recientes</h2>
+        {% for reporte in reportes %}
+            <article class="report">
+                <strong>{{ reporte.get_tipo_display }}</strong>
+                <span>{{ reporte.registrado_en|date:"d/m/Y H:i" }}</span>
+                {% if reporte.observacion %}<p>{{ reporte.observacion }}</p>{% endif %}
+            </article>
+        {% empty %}
+            <p class="empty">Todavia no has registrado reportes en tu sector.</p>
+        {% endfor %}
+    </div>
+</section>
+
+<section class="panel full-panel">
+    <h2>Cronograma oficial de mi sector</h2>
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Inicio</th>
+                    <th>Fin</th>
+                    <th>Fuente</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for cronograma in cronogramas %}
+                    <tr>
+                        <td>{{ cronograma.inicio_programado|date:"d/m/Y H:i" }}</td>
+                        <td>{{ cronograma.fin_programado|date:"d/m/Y H:i" }}</td>
+                        <td>{{ cronograma.fuente }}</td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="3">No hay cronogramas para tu sector.</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}

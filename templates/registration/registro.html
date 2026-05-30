@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="login-layout">
+    <div>
+        <p class="eyebrow">Nuevo usuario</p>
+        <h1>Crear cuenta ciudadana</h1>
+        <p>Registra tu acceso y vincula tu sector electrico desde el inicio.</p>
+    </div>
+    <form class="login-card" method="post">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button class="primary-action" type="submit">Crear cuenta</button>
+        <small>Si tu sector no aparece, un administrador puede cargarlo desde el ETL.</small>
+    </form>
+</section>
+{% endblock %}

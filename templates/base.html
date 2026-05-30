@@ -1,0 +1,44 @@
+{% load static %}
+<!doctype html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>LuzAlertaIA</title>
+    <link rel="stylesheet" href="{% static 'css/app.css' %}">
+</head>
+<body>
+    <header class="topbar">
+        <a class="brand" href="{% url 'dashboard' %}">
+            <span class="brand-mark">LA</span>
+            <span>LuzAlertaIA</span>
+        </a>
+        {% if user.is_authenticated %}
+            <nav class="nav">
+                <a href="{% url 'dashboard' %}">Dashboard</a>
+                <a href="{% url 'perfil' %}">Perfil</a>
+                {% if user.is_staff %}
+                    <a href="{% url 'carga_etl' %}">ETL</a>
+                {% else %}
+                    <a href="{% url 'crear_reporte' %}">Reportar</a>
+                {% endif %}
+                <form action="{% url 'logout' %}" method="post">
+                    {% csrf_token %}
+                    <button type="submit">Salir</button>
+                </form>
+            </nav>
+        {% endif %}
+    </header>
+
+    <main class="shell">
+        {% if messages %}
+            <section class="messages">
+                {% for message in messages %}
+                    <p class="message {{ message.tags }}">{{ message }}</p>
+                {% endfor %}
+            </section>
+        {% endif %}
+        {% block content %}{% endblock %}
+    </main>
+</body>
+</html>

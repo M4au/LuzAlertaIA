@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="role-banner admin">
+    <div>
+        <p class="eyebrow">Vista administrador - control operativo</p>
+        <h1>Centro de administracion LuzAlertaIA</h1>
+        <p>Gestiona cronogramas oficiales, revisa reportes ciudadanos y supervisa el motor predictivo por sectores.</p>
+    </div>
+    <div class="hero-actions">
+        <a class="secondary-action" href="{% url 'descargar_plantilla_csv' %}">Descargar CSV</a>
+        <a class="primary-action" href="{% url 'carga_etl' %}">Ir al modulo ETL</a>
+    </div>
+</section>
+
+<section class="metrics admin-metrics">
+    <article>
+        <strong>{{ total_sectores }}</strong>
+        <small>Sectores electricos</small>
+    </article>
+    <article>
+        <strong>{{ total_usuarios }}</strong>
+        <small>Usuarios registrados</small>
+    </article>
+    <article>
+        <strong>{{ total_cronogramas }}</strong>
+        <small>Cronogramas oficiales</small>
+    </article>
+    <article>
+        <strong>{{ total_reportes }}</strong>
+        <small>Reportes ciudadanos</small>
+    </article>
+</section>
+
+<section class="grid two admin-grid">
+    <div class="panel">
+        <h2>Carga rapida ETL</h2>
+        <p class="empty">CSV requerido: sector, provincia, canton, subestacion, inicio, fin.</p>
+        <a class="secondary-action" href="{% url 'descargar_plantilla_csv' %}">Descargar plantilla de ejemplo</a>
+        <form method="post" action="{% url 'carga_etl' %}" enctype="multipart/form-data" class="inline-upload">
+            {% csrf_token %}
+            {{ etl_form.as_p }}
+            <button class="primary-action" type="submit">Procesar cronograma</button>
+        </form>
+    </div>
+
+    <div class="panel">
+        <h2>Riesgo global</h2>
+        <p class="ai-note">Motor IA activo: aprendizaje estadistico por sector, limpieza de outliers y confianza por muestra ciudadana.</p>
+        <div class="risk-stack">
+            <div><span class="dot verde"></span><strong>{{ resumen.verde|default:0 }}</strong><small>Verde</small></div>
+            <div><span class="dot amarillo"></span><strong>{{ resumen.amarillo|default:0 }}</strong><small>Amarillo</small></div>
+            <div><span class="dot rojo"></span><strong>{{ resumen.rojo|default:0 }}</strong><small>Rojo</small></div>
+        </div>
+        <form method="get" class="date-filter admin-filter">
+            <select name="sector">
+                <option value="">Todos los sectores</option>
+                {% for sector in sectores %}
+                    <option value="{{ sector.id }}" {% if sector_id == sector.id|stringformat:"s" %}selected{% endif %}>{{ sector.nombre }}</option>
+                {% endfor %}
+            </select>
+            <input type="date" name="fecha" value="{{ fecha }}">
+            <button type="submit">Filtrar</button>
+        </form>
+        <form method="post" action="{% url 'recalcular_predicciones' %}" class="recalc-form">
+            {% csrf_token %}
+            <button class="safe-action" type="submit">Recalcular motor predictivo</button>
+        </form>
+    </div>
+</section>
+
+<section class="grid two">
+    <div class="panel">
+        <h2>Predicciones por sector</h2>
+        {% for prediccion in predicciones %}
+            <article class="prediction {{ prediccion.riesgo }}">
+                <div>
+                    <strong>{{ prediccion.sector.nombre }}</strong>
+                    <span>{{ prediccion.cronograma.inicio_programado|date:"d/m/Y H:i" }} - {{ prediccion.cronograma.fin_programado|date:"H:i" }}</span>
+                </div>
+                <div class="risk">
+                    <b>{{ prediccion.probabilidad_desviacion }}%</b>
+                    <span>{{ prediccion.desviacion_estimada_minutos }} min</span>
+                </div>
+                <p>{{ prediccion.recomendacion }}</p>
+            </article>
+        {% empty %}
+            <p class="empty">No hay predicciones calculadas.</p>
+        {% endfor %}
+    </div>
+
+    <div class="panel">
+        <h2>Telemetria ciudadana</h2>
+        {% for reporte in reportes %}
+            <article class="report">
+                <strong>{{ reporte.get_tipo_display }}</strong>
+                <span>{{ reporte.sector.nombre }} - {{ reporte.usuario.username }} - {{ reporte.registrado_en|date:"d/m/Y H:i" }}</span>
+                {% if reporte.observacion %}<p>{{ reporte.observacion }}</p>{% endif %}
+            </article>
+        {% empty %}
+            <p class="empty">No hay reportes ciudadanos registrados.</p>
+        {% endfor %}
+    </div>
+</section>
+
+<section class="panel full-panel">
+    <h2>Cronogramas oficiales cargados</h2>
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Sector</th>
+                    <th>Provincia</th>
+                    <th>Canton</th>
+                    <th>Inicio</th>
+                    <th>Fin</th>
+                    <th>Fuente</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for cronograma in cronogramas %}
+                    <tr>
+                        <td>{{ cronograma.sector.nombre }}</td>
+                        <td>{{ cronograma.sector.provincia }}</td>
+                        <td>{{ cronograma.sector.canton }}</td>
+                        <td>{{ cronograma.inicio_programado|date:"d/m/Y H:i" }}</td>
+                        <td>{{ cronograma.fin_programado|date:"d/m/Y H:i" }}</td>
+                        <td>{{ cronograma.fuente }}</td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="6">Aun no hay cronogramas oficiales cargados.</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}

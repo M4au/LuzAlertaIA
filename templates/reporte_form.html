@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="form-card">
+    <h1>Reporte ciudadano</h1>
+    <p>Registra cuando se va o vuelve la energia. El sistema evita duplicados durante una hora.</p>
+    <form method="post">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button class="primary-action" type="submit">Enviar reporte</button>
+    </form>
+</section>
+{% endblock %}

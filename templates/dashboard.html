@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="hero">
+    <div>
+        <p class="eyebrow">Monitoreo predictivo de cortes electricos</p>
+        <h1>Panel de riesgo{% if perfil.sector %} para {{ perfil.sector.nombre }}{% endif %}</h1>
+        <p>Compara horarios oficiales, telemetria ciudadana y predicciones para anticipar desviaciones.</p>
+    </div>
+    <div class="hero-actions">
+        <form method="get" class="date-filter">
+            <input type="date" name="fecha" value="{{ fecha }}">
+            <button type="submit">Filtrar</button>
+        </form>
+        <a class="primary-action" href="{% url 'crear_reporte' %}">Reporte detallado</a>
+    </div>
+</section>
+
+<section class="quick-actions">
+    <form method="post" action="{% url 'reporte_rapido' 'corte' %}">
+        {% csrf_token %}
+        <button class="danger-action" type="submit">Reportar corte ahora</button>
+    </form>
+    <form method="post" action="{% url 'reporte_rapido' 'restablecimiento' %}">
+        {% csrf_token %}
+        <button class="safe-action" type="submit">Reportar restablecimiento</button>
+    </form>
+    {% if not perfil.sector %}
+        <a href="{% url 'perfil' %}">Vincular sector</a>
+    {% endif %}
+</section>
+
+<section class="metrics">
+    <article>
+        <span class="dot verde"></span>
+        <strong>{{ resumen.verde|default:0 }}</strong>
+        <small>Riesgo bajo</small>
+    </article>
+    <article>
+        <span class="dot amarillo"></span>
+        <strong>{{ resumen.amarillo|default:0 }}</strong>
+        <small>Desviacion posible</small>
+    </article>
+    <article>
+        <span class="dot rojo"></span>
+        <strong>{{ resumen.rojo|default:0 }}</strong>
+        <small>Alerta alta</small>
+    </article>
+</section>
+
+<section class="grid two">
+    <div class="panel">
+        <h2>Predicciones</h2>
+        {% for prediccion in predicciones %}
+            <article class="prediction {{ prediccion.riesgo }}">
+                <div>
+                    <strong>{{ prediccion.sector.nombre }}</strong>
+                    <span>{{ prediccion.cronograma.inicio_programado|date:"d/m/Y H:i" }} - {{ prediccion.cronograma.fin_programado|date:"H:i" }}</span>
+                </div>
+                <div class="risk">
+                    <b>{{ prediccion.probabilidad_desviacion }}%</b>
+                    <span>{{ prediccion.desviacion_estimada_minutos }} min</span>
+                </div>
+                <p>{{ prediccion.recomendacion }}</p>
+            </article>
+        {% empty %}
+            <p class="empty">Aun no hay predicciones. Carga cronogramas o datos demo para empezar.</p>
+        {% endfor %}
+    </div>
+
+    <div class="panel">
+        <h2>Reportes recientes</h2>
+        {% for reporte in reportes %}
+            <article class="report">
+                <strong>{{ reporte.get_tipo_display }}</strong>
+                <span>{{ reporte.sector.nombre }} - {{ reporte.registrado_en|date:"d/m/Y H:i" }}</span>
+                {% if reporte.observacion %}<p>{{ reporte.observacion }}</p>{% endif %}
+            </article>
+        {% empty %}
+            <p class="empty">Todavia no existen reportes ciudadanos para este sector.</p>
+        {% endfor %}
+    </div>
+</section>
+
+<section class="panel full-panel">
+    <h2>Cronogramas oficiales</h2>
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Sector</th>
+                    <th>Inicio</th>
+                    <th>Fin</th>
+                    <th>Fuente</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for cronograma in cronogramas %}
+                    <tr>
+                        <td>{{ cronograma.sector.nombre }}</td>
+                        <td>{{ cronograma.inicio_programado|date:"d/m/Y H:i" }}</td>
+                        <td>{{ cronograma.fin_programado|date:"d/m/Y H:i" }}</td>
+                        <td>{{ cronograma.fuente }}</td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="4">No hay cronogramas para mostrar.</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}
